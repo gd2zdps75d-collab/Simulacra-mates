@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Saber 11 - Matemáticas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .math-table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+        .math-table th, .math-table td { border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; }
+        .math-table th { background-color: #f3f4f6; font-weight: bold; }
+        .option-btn { transition: all 0.2s ease-in-out; }
+        .selected { border-color: #3b82f6 !important; background-color: #eff6ff !important; }
+        .correct { border-color: #10b981 !important; background-color: #ecfdf5 !important; }
+        .incorrect { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+    <header class="bg-blue-800 text-white p-4 shadow-md">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">Simulador Icfes - Matemáticas</h1>
+            <button id="btn-home" class="hidden bg-blue-700 hover:bg-blue-600 px-4 py-2 rounded text-sm font-semibold">Volver al Menú</button>
+        </div>
+    </header>
+
+    <main id="app" class="flex-grow max-w-4xl mx-auto w-full p-4 md:p-6">
+        
+        <div id="screen-menu" class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center space-y-6">
+            <h2 class="text-2xl font-bold text-gray-800">Elige un modo de práctica</h2>
+            <p class="text-gray-600">Basado en el cuadernillo oficial de Saber 11 (50 preguntas).</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                <button onclick="startQuiz('all')" class="bg-blue-600 hover:bg-blue-700 text-white p-6 rounded-lg shadow font-semibold text-lg flex flex-col items-center">
+                    <span>Simulacro Completo</span>
+                    <span class="text-sm font-normal mt-2 opacity-80">50 Preguntas</span>
+                </button>
+                <button onclick="startQuiz('easy')" class="bg-green-500 hover:bg-green-600 text-white p-6 rounded-lg shadow font-semibold text-lg flex flex-col items-center">
+                    <span>Preguntas Fáciles</span>
+                    <span class="text-sm font-normal mt-2 opacity-80">Nivel básico y directo</span>
+                </button>
+                <button onclick="startQuiz('medium')" class="bg-yellow-500 hover:bg-yellow-600 text-white p-6 rounded-lg shadow font-semibold text-lg flex flex-col items-center">
+                    <span>Preguntas Medias</span>
+                    <span class="text-sm font-normal mt-2 opacity-80">Análisis y múltiples pasos</span>
+                </button>
+                <button onclick="startQuiz('hard')" class="bg-red-500 hover:bg-red-600 text-white p-6 rounded-lg shadow font-semibold text-lg flex flex-col items-center">
+                    <span>Preguntas Difíciles</span>
+                    <span class="text-sm font-normal mt-2 opacity-80">Alta complejidad cognitiva</span>
+                </button>
+            </div>
+
+            <div class="mt-8 p-4 bg-gray-100 rounded-lg text-left">
+                <h3 class="font-bold text-gray-700 mb-2">Tus Estadísticas (Guardadas en el navegador)</h3>
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div class="bg-white p-3 rounded shadow-sm border-t-4 border-green-500">
+                        <div class="text-2xl font-bold text-green-600" id="stat-correct">0</div>
+                        <div class="text-xs text-gray-500">Aciertos</div>
+                    </div>
+                    <div class="bg-white p-3 rounded shadow-sm border-t-4 border-red-500">
+                        <div class="text-2xl font-bold text-red-600" id="stat-incorrect">0</div>
+                        <div class="text-xs text-gray-500">Errores</div>
+                    </div>
+                    <div class="bg-white p-3 rounded shadow-sm border-t-4 border-blue-500">
+                        <div class="text-2xl font-bold text-blue-600" id="stat-percent">0%</div>
+                        <div class="text-xs text-gray-500">Precisión</div>
+                    </div>
+                </div>
+                <button onclick="resetStats()" class="mt-4 text-sm text-red-500 hover:underline">Borrar mi progreso</button>
+            </div>
+        </div>
+
+        <div id="screen-quiz" class="hidden space-y-6">
+            <div class="flex justify-between items-center bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                <div class="font-bold text-gray-600" id="quiz-progress">Pregunta 1 de 50</div>
+                <div class="flex space-x-2">
+                    <select id="jump-select" class="border border-gray-300 rounded p-1 text-sm bg-gray-50" onchange="jumpToQuestion(this.value)">
+                        </select>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div id="q-context" class="mb-6 text-gray-700 leading-relaxed text-sm md:text-base border-b border-gray-100 pb-4 empty:hidden"></div>
+                
+                <div id="q-text" class="text-lg font-semibold text-gray-800 mb-6 leading-relaxed"></div>
+                
+                <div id="q-options" class="space-y-3">
+                    </div>
+
+                <div class="mt-6 pt-4 border-t border-gray-100 text-center">
+                    <button id="btn-verify" onclick="verifyAnswer()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-8 rounded-lg shadow transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        Verificar respuesta
+                    </button>
+                </div>
+
+                <div id="q-feedback" class="hidden mt-6 p-4 rounded-lg text-sm border">
+                    <div id="feedback-title" class="font-bold text-lg mb-2"></div>
+                    <div id="feedback-text" class="text-gray-700"></div>
+                </div>
+            </div>
+
+            <div class="flex justify-between mt-4">
+                <button onclick="prevQuestion()" id="btn-prev" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-6 rounded shadow disabled:opacity-50">Anterior</button>
+                <button onclick="nextQuestion()" id="btn-next" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-6 rounded shadow disabled:opacity-50">Siguiente</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // DATA BASE: 50 Preguntas con fidelidad absoluta al documento original
+        // Debido a las limitaciones visuales del PDF extraído en texto, se recrean tablas y se añaden avisos en gráficos ausentes.
+        const db = [
+            {
+                id: 1, difficulty: "easy", answer: 1,
+                context: `<p>Cuatro cursos, cada uno con igual número de estudiantes, presentan anualmente una prueba de matemáticas. La tabla muestra el puntaje promedio obtenido por cada curso.</p>
+                <table class="math-table mt-2">
+                    <tr><th>Curso</th><th>I</th><th>II</th><th>III</th><th>IV</th></tr>
+                    <tr><td>Promedio año anterior</td><td>63</td><td>61</td><td>50</td><td>53</td></tr>
+                    <tr><td>Promedio año actual</td><td>65</td><td>45</td><td>53</td><td>54</td></tr>
+                </table>
+                <p class="text-xs text-gray-500 italic">Tabla</p>`,
+                text: `Al revisar los puntajes de la tabla, una persona afirma que hubo un aumento en el puntaje respecto al año anterior. Esta afirmación es`,
+                options: [
+                    "A. Correcta, ya que el promedio de la mayoría de los cursos aumentó respecto al año anterior.",
+                    "B. Incorrecta, ya que el promedio total en el año anterior es superior al promedio total en el año actual.",
+                    "C. Correcta, ya que al observar todos los promedios, el mayor corresponde al curso I en el año actual.",
+                    "D. Incorrecta, ya que se necesita el puntaje de cada estudiante para realizar la comparación."
+                ]
+            },
+            {
+                id: 2, difficulty: "medium", answer: 2,
+                context: ``,
+                text: `Una persona que vive en Colombia tiene inversiones en dólares en Estados Unidos, y sabe que la tasa de cambio del dólar respecto al peso colombiano se mantendrá constante este mes, siendo 1 dólar equivalente a 4.000 pesos colombianos y que su inversión, en dólares, le dará ganancias del 3% en el mismo periodo. Un amigo le asegura que en pesos sus ganancias también serán del 3%. ¿La afirmación de su amigo es correcta?`,
+                options: [
+                    "A. Sí, porque, sin importar las variaciones en la tasa de cambio, la proporción en que aumenta la inversión en dólares es la misma que en pesos.",
+                    "B. No, porque debería conocerse el valor exacto de la inversión para poder calcular la cantidad de dinero que ganará.",
+                    "C. Sí, porque el 3% representa una proporción fija en cualquiera de las dos monedas, puesto que la tasa de cambio permanecerá constante.",
+                    "D. No, porque el 3% representa un incremento, que será mayor en pesos colombianos, pues en esta moneda cada dólar representa un valor 4.000 veces mayor."
+                ]
+            },
+            {
+                id: 3, difficulty: "medium", answer: 1,
+                context: `<p>Las directivas de un colegio tienen que organizar un viaje a un museo con 140 estudiantes, quienes deben dividirse en 3 grupos. Cada grupo irá en una franja diferente, pero el costo total de las entradas se asumirá equitativamente por los estudiantes. En la tabla se muestran los horarios disponibles, la máxima cantidad de estudiantes y los precios respectivos de cada horario.</p>
+                <table class="math-table mt-2">
+                    <tr><th>Franja</th><th>Horario</th><th>Cantidad máxima de estudiantes</th><th>Precio entrada por estudiante</th></tr>
+                    <tr><td>1</td><td>8:00-10:00</td><td>50</td><td>$ 35.000</td></tr>
+                    <tr><td>2</td><td>10:00 12:00</td><td>40</td><td>$ 40.000</td></tr>
+                    <tr><td>3</td><td>12:00 14:00</td><td>30</td><td>$ 50.000</td></tr>
+                    <tr><td>4</td><td>14:00 16:00</td><td>60</td><td>$ 45.000</td></tr>
+                </table>`,
+                text: `Con el fin de que todos los estudiantes asistan y paguen el menor precio, las directivas eligieron las franjas 1, 3 y 4. ¿Esta elección garantiza que asistan todos los estudiantes al menor precio posible?`,
+                options: [
+                    "A. Sí, porque esas franjas suman exactamente 140 estudiantes.",
+                    "B. No, porque es posible obtener un precio menor eligiendo la franja 2 en lugar de la franja 3.",
+                    "C. Sí, porque se incluyó la franja 1 que es la de menor precio por estudiante.",
+                    "D. No, porque en la franja 3 la cantidad máxima de estudiantes es 30."
+                ]
+            },
+            {
+                id: 4, difficulty: "medium", answer: 2,
+                context: `<p class="font-bold">RESPONDE LAS PREGUNTAS 4 A 6 DE ACUERDO CON LA SIGUIENTE INFORMACIÓN</p>
+                <p>Para capacitar en informática básica a los trabajadores de algunas dependencias de una empresa, se contrata una institución que ofrece un plan educativo de 4 módulos (ver Tabla).</p>
+                <table class="math-table mt-2">
+                    <tr><th colspan="4">Capacitación en informática básica</th></tr>
+                    <tr><th>Módulo</th><th>Nombre del módulo</th><th>Intensidad horaria</th><th>Valor por hora</th></tr>
+                    <tr><td>I</td><td>Fundamentación</td><td>40 h</td><td>$ 35.000</td></tr>
+                    <tr><td>II</td><td>Procesador de texto</td><td>30 h</td><td>$ 30.000</td></tr>
+                    <tr><td>III</td><td>Hoja de cálculo</td><td>40 h</td><td>$ 40.000</td></tr>
+                    <tr><td>IV</td><td>Presentación con diapositivas</td><td>10 h</td><td>$ 45.000</td></tr>
+                </table>
+                <p>La capacitación de cada módulo se hace con cursos de mínimo 20 y máximo 30 personas, de la misma dependencia.</p>`,
+                text: `La empresa pagará $4.200.000 por capacitar a los trabajadores de la dependencia "Insumos" en el módulo I, ¿cuántos empleados tiene esta dependencia?`,
+                options: [
+                    "A. Entre 20 y 30 trabajadores.",
+                    "B. Entre 41 y 60 trabajadores.",
+                    "C. Entre 61 y 90 trabajadores.",
+                    "D. Entre 80 y 120 trabajadores."
+                ]
+            },
+            {
+                id: 5, difficulty: "medium", answer: 1,
+                context: `<p class="font-bold">RESPONDE LAS PREGUNTAS 4 A 6 DE ACUERDO CON LA SIGUIENTE INFORMACIÓN</p><p class="text-sm italic text-gray-500">(Ver tabla de capacitación en informática en la pregunta 4)</p>`,
+                text: `Si se les cobrara a los 50 trabajadores de la dependencia "Recursos Humanos" la capacitación del módulo II, y todos pagaran el mismo valor, ¿cuánto debería pagar cada uno por esa capacitación?`,
+                options: ["A. $ 18.000", "B. $ 36.000", "C. $ 450.000", "D. $ 900.000"]
+            },
+            {
+                id: 6, difficulty: "hard", answer: 3,
+                context: `<p class="font-bold">RESPONDE LAS PREGUNTAS 4 A 6 DE ACUERDO CON LA SIGUIENTE INFORMACIÓN</p><p class="text-sm italic text-gray-500">(Ver tabla de capacitación en informática en la pregunta 4)</p>`,
+                text: `La empresa paga $ 900.000 por la capacitación de los 40 funcionarios de la dependencia "Importaciones". De acuerdo con el valor pagado, ¿cuál de los siguientes módulos corresponde al tomado por la dependencia "Importaciones"?`,
+                options: ["A. I.", "B. II.", "C. III.", "D. IV."]
+            },
+            {
+                id: 7, difficulty: "medium", answer: 2,
+                context: `<div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4"><p class="text-sm text-yellow-700"><strong>Nota:</strong> La figura original del portalápices con las representaciones del caucho estirado y sin estirar debe consultarse en el cuadernillo original, ya que no se puede reconstruir visualmente a partir de la extracción de texto.</p></div>
+                <p>La figura muestra el portalápices de Eliécer. Él sabe que es posible colocar un caucho de 18 cm de perímetro alrededor de la base sin estirarlo, pero a medida que sube el caucho por el portalápices, este se estira hasta que, en la boca del portalápices, su perímetro es 24 cm.</p>
+                <p>Caucho estirado, en la boca del portalápices. Caucho sin estirar, en la base del portalápices. \\( \\frac{18}{24} = \\frac{3}{4} \\)</p>`,
+                text: `El portalápices tiene base y boca cuadrada, por lo cual Eliécer afirma: "Como los perímetros de la base y la boca del portalápices están en relación 3/4 el área de la base debe ser también tres cuartas partes del área de la boca del portalápices". ¿Es verdadera esta afirmación?`,
+                options: [
+                    "A. No, porque la medición se realiza con el mismo caucho y, por tanto, las áreas de la base y la boca deben ser iguales.",
+                    "B. Sí, porque el caucho se estira dependiendo del área que encierre, por lo que las relaciones de las áreas y los perímetros son iguales.",
+                    "C. No, porque la relación obtenida se cumple para las longitudes de los lados, pero al calcular las áreas, la razón obtenida se eleva al cuadrado.",
+                    "D. Sí, porque como las figuras son semejantes, todas sus medidas deben tener la misma razón que los perímetros."
+                ]
+            },
+            {
+                id: 8, difficulty: "easy", answer: 2,
+                context: ``,
+                text: `Un grupo de montañistas sabe que cada vez que aumenta la altitud en 100 m, la temperatura disminuye en 1°C. Si el grupo se encuentra a una altitud de 1.000 m, donde la temperatura es de 20°C ¿cuál de las siguientes expresiones les permite determinar la temperatura que habrá cuando se encuentren a 4.000 m de altitud?`,
+                options: [
+                    "A. Temperatura \\( = \\left(\\frac{Altitud}{100}\\right) + 10 \\)",
+                    "B. Temperatura \\( = -Altitud \\times 100 + 30 \\)",
+                    "C. Temperatura \\( = -\\left(\\frac{Altitud}{100}\\right) + 30 \\)",
+                    "D. Temperatura \\( = Altitud \\times 100 + 10 \\)"
+                ]
+            },
+            {
+                id: 9, difficulty: "medium", answer: 2,
+                context: `<p class="font-bold">RESPONDE LAS PREGUNTAS 9 A 13 DE ACUERDO CON LA SIGUIENTE INFORMACIÓN</p>
+                <p>Para transportar mango y banano desde un pueblo cercano a dos ciudades, Wy Z, un comerciante utiliza tres (3) camiones con capacidad de 5 toneladas cada uno; por cada camión contrata dos trabajadores en cada viaje. El comerciante compra a $ 400.000 la tonelada de banano y a $ 500.000, la de mango. En la tabla se muestra el precio de venta por tonelada de cada producto y los gastos de transporte y de trabajadores para cada ciudad.</p>
+                <table class="math-table mt-2">
+                    <tr><th>Ciudad</th><th>Precio de venta tonelada de banano</th><th>Precio de venta tonelada de mango</th><th>Costo transporte por camión</th><th>Pago por trabajador por viaje</th></tr>
+                    <tr><td>W</td><td>$ 1.000.000</td><td>$ 1.300.000</td><td>$ 150.000</td><td>$ 180.000</td></tr>
+                    <tr><td>Z</td><td>$ 1.200.000</td><td>$ 1.350.000</td><td>$ 180.000</td><td>$ 200.000</td></tr>
+                </table>`,
+                text: `Una persona afirma que para el comerciante es más rentable vender 6 toneladas de mango en la ciudad Z que en la ciudad W. ¿Por qué la afirmación de esta persona es correcta?`,
+                options: [
+                    "A. Porque el dinero recibido en la venta del producto en la ciudad Z es mayor que el recibido en la ciudad W.",
+                    "B. Porque la diferencia entre el precio de venta por tonelada es mayor que la diferencia entre el costo de transporte por camión.",
+                    "C. Porque la diferencia entre las ventas totales en cada ciudad es mayor que la diferencia entre los gastos totales.",
+                    "D. Porque el dinero total gastado en empleados y transporte es mayor en la ciudad W que en la ciudad Z."
+                ]
+            },
+            {
+                id: 10, difficulty: "medium", answer: 2,
+                context: `<p class="font-bold">RESPONDE LAS PREGUNTAS 9 A 13 DE ACUERDO CON LA SIGUIENTE INFORMACIÓN</p><p class="text-sm italic text-gray-500">(Ver tabla de transporte en la pregunta 9)</p>`,
+                text: `Los tres (3) camiones se cargan con 5 toneladas de banano cada uno para venderse en la ciudad W. El comerciante necesita conocer la ganancia al hacer este negocio, ejecutando el siguiente procedimiento:<br><br>Paso 1. Halla el número de toneladas de banano que hay en los 3 camiones.<br>Paso 2. Halla la diferencia entre el precio de venta de una tonelada de banano en la ciudad W y el precio de compra.<br>Paso 3. Multiplica los valores hallados en los pasos 1 y 2.<br>Paso 4. Encuentra los costos totales de transporte y le suma el pago total de los trabajadores en los tres viajes.<br>Paso 5. Halla la diferencia entre el valor obtenido en el paso 3 y el paso 4.<br><br>¿Cuál es la ganancia que obtiene el comerciante?`,
+                options: ["A. $ 5.670.000", "B. $ 5.970.000", "C. $ 7.470.000", "D. $ 8.010.000"]
+            },
+            {
+                id: 11, difficulty: "medium", answer: 1,
+                context: `<p class="font-bold">RESPONDE LAS PREGUNTAS 9 A 13 DE ACUERDO CON LA SIGUIENTE INFORMACIÓN</p><p class="text-sm italic text-gray-500">(Ver tabla de transporte en la pregunta 9)</p>`,
+                text: `Para diciembre, el comerciante decidió que por cada 5 toneladas del producto transportado en camión y vendido en alguna de las ciudades, cada uno de los dos empleados necesarios por camión recibirá un bono de 0,3 % del dinero recibido en la venta de esas 5 toneladas. En ese mes, dos empleados transportaron y vendieron 47 toneladas de mango a la ciudad W. Para hallar el bono recibido por cada uno de ellos, se ejecutó el siguiente procedimiento:<br><br>Paso 1. Se dividió el número de toneladas vendidas entre 5 y se halló su residuo.<br>Paso 2. Se restó del número de toneladas vendidas, el valor obtenido en el paso 1.<br>Paso 3. Se multiplicó el valor obtenido en el paso 2 por el valor de venta de la tonelada del producto.<br>Paso 4. Al valor obtenido en el paso 3, se le sacó el 0,3 %.<br><br>¿De que valor fue, aproximadamente, el bono recibido por cada empleado?`,
+                options: ["A. 526.000 pesos.", "B. 175.000 pesos.", "C. 148.000 pesos.", "D. 87.000 pesos."]
+            },
+            {
+                id: 12, difficulty: "medium", answer: 1,
+                context: `<p class="font-bold">RESPONDE LAS PREGUNTAS 9 A 13 DE ACUERDO CON LA SIGUIENTE INFORMACIÓN</p><div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4"><p class="text-sm text-yellow-700"><strong>Nota:</strong> Las opciones de esta pregunta son gráficas que no fueron extraídas en el PDF. Debes consultar tu cuadernillo original para ver las gráficas A, B, C y D.</p></div>`,
+                text: `Si se transportan 7 toneladas de fruta a la ciudad W y 10 toneladas de fruta a la ciudad Z, ¿cuál es la gráfica que muestra correctamente la relación de costos por ciudad?`,
+                options: ["A. [Gráfica A en original]", "B. [Gráfica B en original]", "C. [Gráfica C en original]", "D. [Gráfica D en original]"]
+            },
+            {
+                id: 13, difficulty: "medium", answer: 3,
+                context: `<p class="font-bold">RESPONDE LAS PREGUNTAS 9 A 13 DE ACUERDO CON LA SIGUIENTE INFORMACIÓN</p>`,
+                text: `Durante enero, el comerciante vendió 100 toneladas de mango y 50 de banano, y contrató 10 trabajadores. ¿Qué se puede determinar con esta información?`,
+                options: [
+                    "A. La ganancia de los productores.",
+                    "B. El pago que recibirá cada trabajador en enero.",
+                    "C. Los costos totales del comerciante.",
+                    "D. El número mínimo de viajes que se realizaron desde el pueblo."
+                ]
+            },
+            {
+                id: 14, difficulty: "easy", answer: 1,
+                context: ``,
+                text: `Si en un rectángulo se aumenta la longitud de uno de sus lados en 100 %, ¿Qué se puede concluir de su área?`,
+                options: ["A. Aumenta en un 50 %.", "B. Se duplica.", "C. No cambia.", "D. Aumenta en 100 unidades."]
+            },
+            {
+                id: 15, difficulty: "medium", answer: 2,
+                context: `<p>Las sombras proyectadas por dos postes paralelos de 10 metros y 5 metros se muestran en la figura.</p><div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4"><p class="text-sm text-yellow-700"><strong>Figura original requerida:</strong> Poste 1 (10 metros), Poste 2 (5 metros). El ángulo de sombra del Poste 1 es α = 30º.</p></div>`,
+                text: `El ángulo entre la acera horizontal y la sombra del poste 1 es α = 30º. De acuerdo con esto, se puede afirmar que el ángulo entre la acera horizontal y la sombra del poste 2 es`,
+                options: ["A. β = 5°.", "B. β = 15°.", "C. β = 30°.", "D. β = 60°."]
+            },
+            {
+                id: 16, difficulty: "medium", answer: 3,
+                context: ``,
+                text: `Una escuela de natación cuenta con un total de 16 estudiantes. Para las clases se usan 2 piscinas con distinta profundidad. Por seguridad, las personas con una estatura inferior a 1,80 m se envían a la piscina menos profunda, y las demás, a la más profunda. Un día, el director de la escuela escucha que el promedio de estatura de las 16 personas es 1,70 m e insiste en aumentar la cantidad de alumnos para que el promedio sea 1,80 m, afirmando que de esta manera se logrará igualar la cantidad de personas en las dos piscinas. ¿Por qué es errónea la afirmación del director?`,
+                options: [
+                    "A. Porque las 16 personas se encuentran actualmente en la piscina menos profunda. El director de la escuela debe aceptar otros 16 alumnos con una estatura superior a 1,80 m.",
+                    "B. Porque con el promedio es imposible determinar la cantidad de personas en las piscinas. Es necesario utilizar otras medidas, como la estatura máxima o mínima de las personas, en lugar de esta.",
+                    "C. Porque incrementar el promedio a 1,80 m es insuficiente. El director de la escuela debe aceptar más estudiantes con una altura de 1,80 m hasta que la cantidad de alumnos sea igual en ambas piscinas.",
+                    "D. Porque aunque el promedio de estatura de las 16 personas sea inferior a 1,80 m, no significa que la cantidad de personas en las piscinas sea diferente."
+                ]
+            },
+            {
+                id: 17, difficulty: "easy", answer: 3,
+                context: ``,
+                text: `La longitud de las aristas de la caja de la figura son l, a y h. ¿Cuál de las siguientes expresiones determina la longitud total de las aristas de la caja?`,
+                options: ["A. lah", "B. 4lah", "C. l + a + h", "D. 4l + 4a + 4h"]
+            },
+            {
+                id: 18, difficulty: "hard", answer: 2,
+                context: `<div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4"><p class="text-sm text-yellow-700"><strong>Nota sobre figura:</strong> Se describe un barco navegando entre faros con ángulos de 30º, 45º, 60º y 75º. Ver figura en cuadernillo original.</p></div>`,
+                text: `Un barco navega entre dos faros, ubicados en la parte inferior de la figura. En el instante en que el ángulo formado entre el barco, el faro superior y cualquiera de los otros faros es de 45°, ¿cuál es la distancia x entre el faro superior y el barco?`,
+                options: [
+                    "A. \\( x = \\frac{2 \\sin(30^\\circ)}{\\sin(45^\\circ)} \\)",
+                    "B. \\( x = \\frac{2 \\sin(60^\\circ)}{\\sin(45^\\circ)} \\)",
+                    "C. \\( x = \\frac{\\sin(60^\\circ)}{\\sin(75^\\circ)} \\)",
+                    "D. \\( x = \\frac{\\sin(30^\\circ)}{\\sin(60^\\circ)} \\)"
+                ]
+            },
+            {
+                id: 19, difficulty: "medium", answer: 1,
+                context: ``,
+                text: `En una feria robótica, el robot P y el robot Q disputan un juego de tenis de mesa. En el momento que el marcador se encuentra 7 a 2 a favor del robot P, estos se reprograman de tal forma que por cada 2 puntos que anota el robot P, el robot Q anota 3. ¿Cuál de las siguientes ecuaciones permite determinar cuándo igualará en puntos el robot Q al robot P?`,
+                options: [
+                    "A. \\( \\frac{3}{2}x = 0 \\). Donde x es la cantidad de puntos que anotará P.",
+                    "B. \\( 7 + x = \\frac{3}{2}x + 2 \\). Donde x es la cantidad de puntos que anotará P.",
+                    "C. \\( 7 + 3x = 2 + 2y \\). Donde x es la cantidad de puntos que anotará P, y y es la cantidad de puntos que anotará Q.",
+                    "D. \\( x + y = 7 + 2 \\). Donde x es la cantidad de puntos que anotará P, y y es la cantidad de puntos que anotará Q."
+                ]
+            },
+            {
+                id: 20, difficulty: "medium", answer: 0,
+                context: `<p>La tabla presenta la información sobre el gasto en publicidad y las ganancias de una empresa durante los años 2020 a 2022.</p>
+                <table class="math-table mt-2">
+                    <tr><th>Año</th><th>Gasto en publicidad*</th><th>Ganancia obtenida*</th></tr>
+                    <tr><td>2020</td><td>200</td><td>8.000</td></tr>
+                    <tr><td>2021</td><td>280</td><td>10.400</td></tr>
+                    <tr><td>2022</td><td>250</td><td>9.500</td></tr>
+                </table>
+                <p class="text-sm italic text-gray-500">*Datos en millones de pesos.</p>`,
+                text: `¿Cuál es la función que representa la ganancia obtenida G, en millones de pesos, en función del gasto en publicidad p?`,
+                options: ["A. G(p) = 30p + 2.000", "B. G(p) = 10p", "C. G(p) = 40p", "D. G(p) = 40p - 800"]
+            },
+            {
+                id: 21, difficulty: "medium", answer: 0,
+                context: ``,
+                text: `En una tienda se venden mesas a $ 40.000 y sillas a $ 20.000. El dueño de la tienda olvidó registrar la cantidad total de mesas y sillas que se vendieron, pero sabe que los ingresos por ventas del mes fueron de $ 1.400.000 y que se vendieron 3 veces más sillas que mesas. Para determinar la cantidad vendida de cada artículo, siendo M la cantidad de mesas y S la de sillas vendidas, representó la información con las siguientes ecuaciones:<br><br>Ecuación 1. 40.000M + 20.000S = 1.400.000<br>Ecuación 2. M = 3S<br><br>¿Las ecuaciones representan correctamente la situación?`,
+                options: [
+                    "A. No, porque aunque la ecuación 1 relaciona cada precio con la variable adecuada de forma correcta, la ecuación 2 significa que se venden 3 veces más mesas que sillas.",
+                    "B. Sí, porque la ecuación 1 relaciona cada precio con la variable adecuada y la ecuación 2 tiene en cuenta que la cantidad de sillas es 3 veces mayor que la de mesas.",
+                    "C. No, porque aunque la ecuación 2 tiene en cuenta que la cantidad de sillas es 3 veces mayor que la de mesas, en la ecuación 1 los precios deberían estar dividiendo y no multiplicando.",
+                    "D. Sí, porque al solucionar las dos ecuaciones se obtiene un número entero, lo cual es consistente con las condiciones iniciales del problema."
+                ]
+            },
+            {
+                id: 22, difficulty: "hard", answer: 2,
+                context: `<p>La línea punteada en la figura muestra un corte realizado a un triángulo. El corte es paralelo a la base y corta por la mitad a la altura, h, que es perpendicular a la base. Para realizar el corte, se determinó la altura del triángulo usando la fórmula \\( \\sin(45^\\circ) = \\frac{h}{120} \\); luego se dividió h entre dos.</p>`,
+                text: `Realizando este procedimiento, y teniendo en cuenta que \\( \\sin(45^\\circ) = \\frac{\\sqrt{2}}{2} \\approx 0,71 \\), ¿cuál fue, aproximadamente, la distancia a la que se cortó la altura del triángulo?`,
+                options: ["A. 85 cm.", "B. 60 cm.", "C. 42 cm.", "D. 30 cm."]
+            },
+            {
+                id: 23, difficulty: "medium", answer: 1,
+                context: `<p>Un cartabón es una plantilla que se utiliza en dibujo técnico y que tiene forma de triángulo rectángulo escaleno, de modo que su hipotenusa mide el doble del cateto de menor longitud.</p>`,
+                text: `Si el cateto más largo de un cartabón mide 32 centímetros, como muestra la figura, ¿cuál de las siguientes medidas corresponde a su cateto menor?`,
+                options: [
+                    "A. 16 cm.",
+                    "B. \\( \\frac{32}{\\sqrt{3}} \\) cm.",
+                    "C. 27 cm.",
+                    "D. \\( \\frac{64}{\\sqrt{3}} \\) cm."
+                ]
+            },
+            {
+                id: 24, difficulty: "hard", answer: 3,
+                context: `<p>Una profesora de Matemáticas le entrega a sus estudiantes un cuadrado cuya área es 1 dm². En el cuadrado se encuentra la construcción de la Figura 1. P, Q, R y S son los puntos medios de cada lado. La profesora le pide a sus estudiantes que calculen el área del paralelogramo sombreado, para lo cual Eloísa razona de la siguiente manera: “Si se mueven los triángulos de las esquinas es posible obtener una figura con cuatro paralelogramos congruentes al sombreado”. En la Figura 2 se muestra la construcción hecha por Eloísa. Eloísa concluye: “Como el área de esta figura es igual al área del cuadrado inicial, cada paralelogramo tiene un área de 1/5 dm²”. Al ver la solución de Eloísa, la profesora le dice: “Excelente idea; usa una estrategia similar para hallar fácilmente el área del cuadrado sombreado en la Figura 3. Recuerda que el cuadrado grande tiene 1 dm² de área”.</p>`,
+                text: `¿Cuál es el área del cuadrado sombreado en la Figura 3?`,
+                options: [
+                    "A. 1/9 dm²",
+                    "B. 1/8 dm²",
+                    "C. 1/6 dm²",
+                    "D. 1/5 dm²"
+                ]
+            },
+            {
+                id: 25, difficulty: "easy", answer: 0,
+                context: ``,
+                text: `El sistema de comunicaciones de un hotel utiliza los dígitos 2, 3, 4 y 5 para asignar un número de extensión telefónica de 4 dígitos diferentes a cada habitación. ¿Cuántas habitaciones del hotel pueden tener extensión telefónica?`,
+                options: ["A. 24", "B. 56", "C. 120", "D. 256"]
+            },
+            {
+                id: 26, difficulty: "hard", answer: 2,
+                context: `<div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4"><p class="text-sm text-yellow-700"><strong>Gráfica ausente:</strong> A continuación, se muestran los resultados de una encuesta que indagó sobre el parque automotor del transporte intermunicipal en Colombia. <i>(La gráfica original no está disponible en la extracción de texto)</i>.</p></div>`,
+                text: `Según la información anterior, ¿cuál de las siguientes afirmaciones es verdadera?`,
+                options: [
+                    "A. La mayor parte del parque automotor son automóviles, camionetas y camperos.",
+                    "B. La mitad del parque automotor corresponde a automóviles, camionetas y camperos.",
+                    "C. La mayor parte del parque automotor son buses, microbuses y busetas.",
+                    "D. La mitad del parque automotor corresponde a buses, microbuses y busetas."
+                ]
+            },
+            {
+                id: 27, difficulty: "easy", answer: 0,
+                context: ``,
+                text: `Una prueba atlética tiene un récord mundial de 10,49 segundos y un récord olímpico de 10,50 segundos. ¿Es posible que un atleta registre un tiempo, en el mismo tipo de prueba, que rompa el récord olímpico pero no el mundial?`,
+                options: [
+                    "A. Sí, porque puede registrar, por ejemplo, un tiempo de 10,497 segundos, que está entre los dos tiempos récord.",
+                    "B. Sí, porque puede registrar un tiempo menor que 10,4 y marcaría un nuevo récord.",
+                    "C. No, porque no existe un registro posible entre los dos tiempos récord.",
+                    "D. No, porque cualquier registro menor que el récord olímpico va a ser menor que el récord mundial."
+                ]
+            },
+            {
+                id: 28, difficulty: "medium", answer: 0,
+                context: `<p>En una institución educativa hay dos cursos en grado undécimo. El número de hombres y mujeres de cada curso se relaciona en la tabla:</p>
+                <table class="math-table mt-2">
+                    <tr><th></th><th>Curso 11A</th><th>Curso 11B</th><th>Total</th></tr>
+                    <tr><td>Número de mujeres</td><td>22</td><td>23</td><td>45</td></tr>
+                    <tr><td>Número de hombres</td><td>18</td><td>12</td><td>30</td></tr>
+                    <tr><td>Total</td><td>40</td><td>35</td><td>75</td></tr>
+                </table>`,
+                text: `La probabilidad de escoger un estudiante de grado undécimo, de esta institución, que sea mujer es de 3/5. Si se sabe que uno de los valores de esta razón es el número total de mujeres, ¿Cuál es el otro valor?`,
+                options: [
+                    "A. El número total de estudiantes de grado undécimo.",
+                    "B. El número total de hombres de grado undécimo.",
+                    "C. El número total de mujeres del curso 11 B.",
+                    "D. El número total de hombres del curso 11 A."
+                ]
+            },
+            {
+                id: 29, difficulty: "medium", answer: 2,
+                context: `<p>Para fijar un aviso publicitario se coloca sobre un muro una escalera a 12 metros del suelo como se muestra en las siguientes figuras. Observa.</p><div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4"><p class="text-sm text-yellow-700"><strong>Figura:</strong> Escalera apoyada, forma un triángulo rectángulo con altura 12 y base 5 (hipotenusa 13).</p></div>`,
+                text: `¿Cuál es el coseno del ángulo θ que forman el suelo y la escalera?`,
+                options: [
+                    "A. 12/13",
+                    "B. 12/5",
+                    "C. 5/13",
+                    "D. 5/5"
+                ]
+            },
+            {
+                id: 30, difficulty: "hard", answer: 1,
+                context: `<div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4"><p class="text-sm text-yellow-700"><strong>Nota:</strong> "En la tabla se presentan las cartas que conforman una baraja de póquer." <i>(Tabla omitida en el documento de texto original)</i>.</p></div>`,
+                text: `Si la probabilidad de escoger una carta que cumpla dos características determinadas es cero, ¿cuáles características podrían ser?`,
+                options: [
+                    "A. Ser una carta negra y ser un número par.",
+                    "B. Ser una carta roja y ser de picas.",
+                    "C. Ser una carta de corazones y ser un número impar.",
+                    "D. Ser una carta roja K y ser de diamantes."
+                ]
+            },
+            {
+                id: 31, difficulty: "medium", answer: 1,
+                context: `Un profesor de Matemáticas les pide a sus estudiantes solucionar la siguiente ecuación: \\( (x + 2)(x + 3) = 5(x + 3) \\). María, Nelson y Óscar realizan, cada uno, los siguientes procedimientos:<br><br>
+                <b>María</b><br>
+                \\( x^2 + 5x + 6 = 5x + 15 \\)<br>
+                \\( x^2 + 6 = 15 \\)<br>
+                \\( x^2 = 15 - 6 \\)<br>
+                \\( x^2 = 9 \\)<br>
+                \\( x = \\pm 3 \\)<br><br>
+                <b>Nelson</b><br>
+                \\( (x + 2)(x + 3) - 5(x + 3) = 0 \\)<br>
+                \\( (x + 3)[(x + 2) - 5] = 0 \\)<br>
+                \\( (x + 3)(x - 3) = 0 \\)<br>
+                \\( x^2 - 9 = 0 \\)<br>
+                \\( x^2 = 9 \\)<br>
+                \\( x = \\pm 3 \\)<br><br>
+                <b>Óscar</b><br>
+                \\( x + 2 + x + 3 = 5 + x + 3 \\)<br>
+                \\( 2x + 5 = x + 8 \\)<br>
+                \\( 2x - x = 8 - 5 \\)<br>
+                \\( x = 3 \\)
+                `,
+                text: `¿Cuál(es) estudiante(s) desarrolló(aron) un procedimiento correcto para solucionar la ecuación?`,
+                options: ["A. Solo Nelson y Óscar.", "B. Solo María y Nelson.", "C. Solamente Óscar.", "D. Solamente María."]
+            },
+            {
+                id: 32, difficulty: "medium", answer: 1,
+                context: `Un trapecio isósceles es un trapecio cuyos lados no paralelos son congruentes. En un plano cartesiano se dibuja un trapecio isósceles de modo que el eje y divide al trapecio en dos figuras iguales.`,
+                text: `Si las coordenadas de dos de los vértices del trapecio son (−4, 2) y (−2, 8), ¿cuáles son las coordenadas de los otros dos vértices?`,
+                options: [
+                    "A. (8, 2) y (2, 4).",
+                    "B. (2, 8) y (4, 2).",
+                    "C. (−2, –4) y (−8, −2).",
+                    "D. (−4, −2) y (−2, −8)."
+                ]
+            },
+            {
+                id: 33, difficulty: "hard", answer: 3,
+                context: `<p>En una fábrica se aplica una encuesta a los empleados para saber el medio de transporte que usan para llegar al trabajo, y luego decidir si se implementa un servicio de ruta. Los resultados mostraron, entre otras, estas tres conclusiones sobre un grupo de 100 empleados que viven cerca de la fábrica y que se desplazan únicamente en bus o a pie:</p>
+                <ul class="list-disc pl-6"><li>El 60 % del grupo son mujeres.</li><li>El 20 % de las mujeres se desplazan en bus.</li><li>El 40 % de los hombres se desplazan caminando.</li></ul>
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mt-4"><p class="text-sm text-yellow-700"><strong>Nota:</strong> Las opciones de respuesta originales son imágenes de tablas (A, B, C, D) no incluidas en la extracción del PDF.</p></div>`,
+                text: `¿Cuál de las siguientes tablas representa correctamente la información obtenida de ese grupo?`,
+                options: ["A. [Ver tabla A en cuadernillo]", "B. [Ver tabla B en cuadernillo]", "C. [Ver tabla C en cuadernillo]", "D. [Ver tabla D en cuadernillo]"]
+            },
+            {
+                id: 34, difficulty: "medium", answer: 2,
+                context: `Una regla usada en física indica que, para aumentar el nivel de intensidad del sonido en 10 dB (dB es decibelios, la unidad de medida del nivel de intensidad del sonido), es necesario que la intensidad medida se multiplique por 10. Ramiro es el encargado de aumentar en 20 dB la medida del nivel de intensidad del sistema de sonido de un evento y, según su interpretación de la regla, multiplica por 20 la intensidad actual del sistema.`,
+                text: `¿Es correcta su interpretación?`,
+                options: [
+                    "A. No, porque la regla no considera aumentos de 20 dB, solamente de 10 dB; no hay consideraciones para aumentos mayores.",
+                    "B. Sí, porque la regla presentada indica que para aumentar en x unidades el nivel de la medida de intensidad se agrega x a la intensidad.",
+                    "C. No, porque aumentar 20 dB equivale a aumentar 10 dB dos veces, es decir, multiplicar por 10 la intensidad dos veces; en total, multiplicar por 100.",
+                    "D. Sí, porque el resultado de multiplicar dos veces por 10 la intensidad es multiplicarla por 20; así, se ahorra un paso y obtiene el resultado correcto."
+                ]
+            },
+            {
+                id: 35, difficulty: "medium", answer: 1,
+                context: `En una librería se ofrece un descuento del 10 % sobre el precio original de todos los libros impresos. Juan tiene un cupón de descuento adicional del 10 % sobre el precio de venta, el cual incluye el descuento inicial. Para saber cuánto debe pagar por un libro cuyo precio original es de $ 50, Juan efectúa el siguiente procedimiento:<br><br>Paso 1. Multiplica el precio original del libro por 9.<br>Paso 2. Divide el resultado del paso 1 entre 10.<br>Paso 3. Multiplica el resultado del paso 2 por 10.<br>Paso 4. Divide el resultado del paso 3 entre 100.`,
+                text: `¿En cuál paso del procedimiento hay un error?`,
+                options: [
+                    "A. En el paso 1, porque el precio de venta es el 90 % del precio original, por tanto, debe multiplicarse por 90 y no por 9.",
+                    "B. En el paso 3, porque el precio final es el 90 % del precio de venta, por tanto, debe multiplicarse por 90 y no por 10.",
+                    "C. En el paso 2, porque para calcular el precio al aplicar un porcentaje de descuento es necesario dividir entre 100 y no entre 10.",
+                    "D. En el paso 4, porque solo es necesario dividir una vez para calcular el precio final; es suficiente con la división del paso 2."
+                ]
+            },
+            {
+                id: 36, difficulty: "easy", answer: 2,
+                context: `En una bolsa hay 3 bolas rojas, 3 negras y 12 blancas. Una persona afirma que al sacar una bola al azar, los tres colores tienen la misma probabilidad de salir.`,
+                text: `¿Es verdadera esta afirmación?`,
+                options: [
+                    "A. Sí, pues el número de bolas de cada color no importa.",
+                    "B. No, pues no se sabe el número total de bolas en la bolsa.",
+                    "C. No, pues hay más bolas de un color que de los otros dos.",
+                    "D. Sí, pues las bolas están repartidas de igual manera."
+                ]
+            },
+            {
+                id: 37, difficulty: "medium", answer: 1,
+                context: `Sobre una circunferencia de centro O se localizan dos puntos P y P’ diferentes.`,
+                text: `De las siguientes, ¿cuál figura NO puede resultar al unir entre sí los tres puntos P, P’ y O?`,
+                options: [
+                    "A. Un triángulo isósceles.",
+                    "B. Un radio de la circunferencia.",
+                    "C. Un triángulo equilátero.",
+                    "D. Un diámetro de la circunferencia."
+                ]
+            },
+            {
+                id: 38, difficulty: "medium", answer: 2,
+                context: `Carolina administra una pizzería y, registró en una tabla la información correspondiente a los pedidos realizados por los 110 clientes que entraron a la pizzería el domingo.<br><br>
+                <ul class="list-disc pl-6">
+                    <li>Clientes que eligieron bebida caliente: 20</li>
+                    <li>Clientes que eligieron bebida fría: 40</li>
+                    <li>Clientes que eligieron pizza: 100</li>
+                    <li>Clientes que eligieron bebida caliente y bebida fría: 0</li>
+                </ul>`,
+                text: `Con la información de la tabla, ¿cuáles de los siguientes datos se pueden calcular?`,
+                options: [
+                    "A. El total de clientes que eligieron pizza y también bebida caliente.",
+                    "B. El total de clientes que eligieron pizza o bebida caliente.",
+                    "C. El total de clientes que solo eligieron pizza.",
+                    "D. El total de clientes que solo eligieron bebida fría."
+                ]
+            },
+            {
+                id: 39, difficulty: "hard", answer: 2,
+                context: `Un sistema de información requiere que los usuarios ingresen una contraseña de solo tres caracteres de entre las 26 letras posibles, en minúscula o mayúscula y los 10 dígitos del 0 al 9. Un ingeniero propone las siguientes posibles restricciones para la contraseña:<br><br>Restricción R1: utilizar tres dígitos cualesquiera.<br>Restricción R2: utilizar tres dígitos distintos.<br>Restricción R3: utilizar una letra mayúscula, luego una minúscula y al final un dígito.<br>Restricción R4: utilizar una letra cualquiera, mayúscula o minúscula, y luego dos dígitos.`,
+                text: `Si se calcula el número de posibles contraseñas de acuerdo con cada una de las restricciones, ¿cuál es el orden de las restricciones, de menor a mayor, según el número de posibles contraseñas?`,
+                options: [
+                    "A. R1, R2, R4 y R3.",
+                    "B. R1, R2, R3 y R4.",
+                    "C. R2, R1, R4 y R3.",
+                    "D. R2, R3, R1 y R4."
+                ]
+            },
+            {
+                id: 40, difficulty: "hard", answer: 1,
+                context: `Se puede encontrar números racionales mayores que un número entero k, de manera que sean cada vez más cercanos a él, calculando \\( k + \\frac{1}{j} \\) (con j entero positivo). Cuanto más grande sea j, más cercano a k será el racional construido.`,
+                text: `¿Cuántos números racionales se pueden construir cercanos a k y menores que \\( k + \\frac{1}{11} \\)?`,
+                options: [
+                    "A. 10, que es la cantidad de racionales menores que 11.",
+                    "B. Una cantidad infinita, pues existen infinitos números enteros mayores que 11.",
+                    "C. 11, que es el número que equivale en este caso a j.",
+                    "D. Uno, pues el racional más cercano a k se halla con j = 10, es decir, con k + 0,1."
+                ]
+            },
+            {
+                id: 41, difficulty: "medium", answer: 1,
+                context: `Un terreno con forma triangular se debe encerrar, cumpliendo con los siguientes requerimientos:<br><br>Requerimiento 1. Uno de sus ángulos interiores debe ser de 90°.<br>Requerimiento 2. Dos lados deben medir 7 metros y el otro debe medir 18 metros.<br>Requerimiento 3. Uno de sus ángulos interiores debe ser menor que 45°.<br>Requerimiento 4. La suma de sus ángulos interiores debe ser de 180°.`,
+                text: `¿Cuál de los requerimientos es imposible de cumplir?`,
+                options: ["A. Requerimiento 1.", "B. Requerimiento 2.", "C. Requerimiento 3.", "D. Requerimiento 4."]
+            },
+            {
+                id: 42, difficulty: "medium", answer: 3,
+                context: `<p>En la figura se representa una cancha de fútbol con las medidas de sus lados (60 metros por 100 metros). Un arquitecto realiza una maqueta del diseño de la cancha, con medida de los lados cien veces menor que las medidas originales.</p>`,
+                text: `¿Cuál de los siguientes diseños representa correctamente las medidas de la maqueta?`,
+                options: [
+                    "A. 6 x 10^-2 metros / 1 x 10^-2 metros",
+                    "B. 6 x 10^-2 centímetros / 1 x 10^-2 centímetros",
+                    "C. 6 x 10^1 metros / 1 x 10^2 metros",
+                    "D. 6 x 10^1 centímetros / 1 x 10^2 centímetros"
+                ]
+            },
+            {
+                id: 43, difficulty: "hard", answer: 1,
+                context: `<div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4"><p class="text-sm text-yellow-700"><strong>Nota:</strong> Las opciones A, B, C y D corresponden a gráficas cartesianas que no fueron extraídas en el PDF de texto.</p></div>`,
+                text: `El área de los rectángulos que se pueden construir a partir del origen, los ejes y un punto que pertenece a la gráfica de la función f(x) = 5/x, donde x > 0, se describe con la expresión Ax = xf(x). ¿Cuál de las siguientes gráficas corresponde a Ax?`,
+                options: ["A. [Gráfica A]", "B. [Gráfica B]", "C. [Gráfica C]", "D. [Gráfica D]"]
+            },
+            {
+                id: 44, difficulty: "medium", answer: 1,
+                context: `En un parque hay una rueda giratoria de 3 m de radio. La rueda está diseñada para 10 personas, cada una en un sector circular de igual área, como muestra la figura. Para determinar el área que le corresponde a cada persona, se divide 2π entre 10 lo que determina el ángulo θ de cada sector y se usa la fórmula del área de un sector circular S:<br><br>\\( S = \\frac{\\theta r^2}{2} \\)<br><br>donde r es el radio de la circunferencia.`,
+                text: `Utilizando una aproximación de π = 3, ¿cuál es el área aproximada que le corresponde a cada persona?`,
+                options: ["A. 3,6 m²", "B. 2,7 m²", "C. 9,0 m²", "D. 1,8 m²"]
+            },
+            {
+                id: 45, difficulty: "hard", answer: 3,
+                context: ``,
+                text: `Un colegio necesita enviar 5 estudiantes como representantes a un foro sobre la contaminación del medio ambiente. Se decidió que 2 estudiantes sean de grado décimo y 3 de grado undécimo. En décimo hay 5 estudiantes preparados para el foro y en undécimo hay 4. ¿Cuántos grupos diferentes pueden formarse para enviar al foro?`,
+                options: ["A. 9", "B. 14", "C. 20", "D. 40"]
+            },
+            {
+                id: 46, difficulty: "medium", answer: 2,
+                context: `En una feria, un niño recibe como premio una consola de videojuegos si gana en cada uno de los siguientes juegos:<br><br>Juego 1. Gana si al lanzar un dado obtiene un número par (la probabilidad de ganar es de 1/2).<br>Juego 2. Gana si logra sacar la única pelota amarilla que hay en una bolsa que contiene 6 pelotas en total (la probabilidad de ganar es de 1/6).<br><br>Para hallar la probabilidad de ganar la consola de videojuegos se proponen los siguientes procedimientos:<br><br>Procedimiento 1. Sumar las probabilidades de ganar en los dos juegos.<br>Procedimiento 2. Multiplicar las probabilidades de ganar en los dos juegos.<br>Procedimiento 3. Restarle a 1 la probabilidad de perder en al menos uno de los dos juegos.<br>Procedimiento 4. Restarle a 1 la probabilidad de perder exactamente en un juego.`,
+                text: `¿Cuáles de los anteriores procedimientos permiten hallar la probabilidad de ganar la consola de videojuegos?`,
+                options: ["A. 1 y 3.", "B. 1 y 4.", "C. 2 y 3.", "D. 2 y 4."]
+            },
+            {
+                id: 47, difficulty: "hard", answer: 3,
+                context: `La expresión \\( 10^3 = \\frac{I}{I_O} \\) relaciona la sonoridad de un sonido de 30 decibeles con su intensidad (I) y la menor intensidad (IO) que percibe el oído humano.`,
+                text: `¿Cuántas veces es el valor de I respecto a IO?`,
+                options: ["A. Una milésima.", "B. Un tercio.", "C. Tres veces.", "D. Mil veces."]
+            },
+            {
+                id: 48, difficulty: "hard", answer: 1,
+                context: `Entre los 16 estudiantes de un salón de clases se va a rifar una boleta para ingresar a un parque de diversiones. Cada estudiante debe escoger un número del 3 al 18. El sorteo se efectúa de la siguiente manera: se depositan 6 balotas en una urna, cada una numerada del 1 al 6; se extrae una balota, se mira el número y se vuelve a depositar en la urna. El experimento se repite dos veces más. La suma de los tres puntajes obtenidos determina el número ganador de la rifa.`,
+                text: `Si en la primera extracción del sorteo se obtuvo 2, ¿por qué es más probable que el estudiante que escogió el número 10 gane la rifa a que la gane el estudiante con el número 7?`,
+                options: [
+                    "A. Porque al ser mayor el número escogido, es mayor la probabilidad de ganar.",
+                    "B. Porque el primer estudiante tiene una posibilidad más de ganar que el segundo.",
+                    "C. Porque es más probable seguir obteniendo números pares.",
+                    "D. Porque es mayor la diferencia entre 10 y 18 que entre 2 y 7."
+                ]
+            },
+            {
+                id: 49, difficulty: "medium", answer: 3,
+                context: `En determinada zona de una ciudad se construyen edificios de apartamentos en los que cada metro cuadrado tiene un costo de $ 800.000, y se asegura a los compradores que en esta zona anualmente, el metro cuadrado se valoriza un 5 % respecto al costo del año anterior.`,
+                text: `¿Con cuál de las siguientes expresiones se representa el costo de un metro cuadrado en esa zona, transcurridos n años?`,
+                options: [
+                    "A. 800.000 + 5n",
+                    "B. 800.000 (5n)",
+                    "C. \\( 800.000 \\left(\\frac{5}{100}\\right)^n \\)",
+                    "D. \\( 800.000 \\left(1 + \\frac{5}{100}\\right)^n \\)"
+                ]
+            },
+            {
+                id: 50, difficulty: "medium", answer: 0,
+                context: `Alfonso tiene tres empaques para almacenar dulces. Los empaques y las medidas de estos se muestran en la figura.<br><br>
+                1. Un cilindro cuya altura es h = 2, y el radio de la base mide r = 3/2.<br>
+                2. Una caja de base cuadrada, cuya altura es h = 2 y el lado de la base mide L = 3/2.<br>
+                3. Una esfera con radio r = 3/2.`,
+                text: `¿Cuál de las siguientes afirmaciones es verdadera respecto al volumen de los tres empaques?`,
+                options: [
+                    "A. El volumen del cilindro es mayor que el volumen de la caja; además, el volumen de la esfera es igual que el volumen del cilindro.",
+                    "B. El volumen del cilindro es igual que el volumen de la caja; además, el volumen de la esfera es mayor que el volumen del cilindro.",
+                    "C. El volumen del cilindro es menor que el volumen de la caja; además, el volumen de la esfera es igual que el volumen del cilindro.",
+                    "D. El volumen del cilindro es mayor que el volumen de la caja; además, el volumen de la esfera es mayor que el volumen del cilindro."
+                ]
+            }
+        ];
+
+        // VARIABLES DE ESTADO
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let selectedOption = null;
+        
+        let userStats = JSON.parse(localStorage.getItem('saber11_stats')) || {
+            correct: 0,
+            incorrect: 0
+        };
+        let answersState = JSON.parse(localStorage.getItem('saber11_answers')) || {}; // guarda {idPregunta: {selected, correct, checked}}
+
+        // ELEMENTOS DOM
+        const elMenu = document.getElementById('screen-menu');
+        const elQuiz = document.getElementById('screen-quiz');
+        const elBtnHome = document.getElementById('btn-home');
+        
+        const qContext = document.getElementById('q-context');
+        const qText = document.getElementById('q-text');
+        const qOptions = document.getElementById('q-options');
+        const quizProgress = document.getElementById('quiz-progress');
+        const jumpSelect = document.getElementById('jump-select');
+        
+        const btnVerify = document.getElementById('btn-verify');
+        const qFeedback = document.getElementById('q-feedback');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackText = document.getElementById('feedback-text');
+        
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+
+        // INICIALIZACIÓN
+        updateStatsUI();
+
+        function startQuiz(mode) {
+            if (mode === 'all') currentQuestions = [...db];
+            else currentQuestions = db.filter(q => q.difficulty === mode);
+            
+            currentIndex = 0;
+            
+            // Llenar selector de salto
+            jumpSelect.innerHTML = '';
+            currentQuestions.forEach((q, idx) => {
+                let opt = document.createElement('option');
+                opt.value = idx;
+                opt.text = `Pregunta ${q.id}`;
+                jumpSelect.appendChild(opt);
+            });
+
+            elMenu.classList.add('hidden');
+            elQuiz.classList.remove('hidden');
+            elBtnHome.classList.remove('hidden');
+            
+            renderQuestion();
+        }
+
+        elBtnHome.addEventListener('click', () => {
+            elQuiz.classList.add('hidden');
+            elMenu.classList.remove('hidden');
+            elBtnHome.classList.add('hidden');
+            updateStatsUI();
+        });
+
+        function renderQuestion() {
+            const q = currentQuestions[currentIndex];
+            selectedOption = null;
+            
+            jumpSelect.value = currentIndex;
+            quizProgress.textContent = `Pregunta ${currentIndex + 1} de ${currentQuestions.length}`;
+            
+            qContext.innerHTML = q.context;
+            qText.innerHTML = `${q.id}. ${q.text}`;
+            
+            qOptions.innerHTML = '';
+            q.options.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = `option-btn w-full text-left p-4 rounded-lg border border-gray-300 hover:bg-gray-50 focus:outline-none mb-2 bg-white`;
+                btn.innerHTML = optText;
+                btn.onclick = () => selectOption(index, btn);
+                btn.dataset.index = index;
+                qOptions.appendChild(btn);
+            });
+
+            // Reset UI states
+            qFeedback.classList.add('hidden');
+            btnVerify.disabled = true;
+            btnPrev.disabled = currentIndex === 0;
+            btnNext.disabled = currentIndex === currentQuestions.length - 1;
+            
+            // Check if already answered
+            if (answersState[q.id]) {
+                const state = answersState[q.id];
+                const buttons = qOptions.querySelectorAll('button');
+                selectedOption = state.selected;
+                
+                buttons[state.selected].classList.add('selected');
+                showVerificationResult(state.selected === q.answer, q.answer, buttons);
+            }
+
+            // Render MathJax
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        function selectOption(index, btnEl) {
+            const q = currentQuestions[currentIndex];
+            if (answersState[q.id]) return; // Ya respondida, bloqueada
+            
+            selectedOption = index;
+            btnVerify.disabled = false;
+            
+            document.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+            btnEl.classList.add('selected');
+        }
+
+        function verifyAnswer() {
+            if (selectedOption === null) return;
+            const q = currentQuestions[currentIndex];
+            const isCorrect = selectedOption === q.answer;
+            const buttons = qOptions.querySelectorAll('button');
+            
+            // Save state
+            answersState[q.id] = { selected: selectedOption, correct: isCorrect };
+            localStorage.setItem('saber11_answers', JSON.stringify(answersState));
+            
+            if (isCorrect) userStats.correct++;
+            else userStats.incorrect++;
+            localStorage.setItem('saber11_stats', JSON.stringify(userStats));
+
+            showVerificationResult(isCorrect, q.answer, buttons);
+        }
+
+        function showVerificationResult(isCorrect, correctIndex, buttons) {
+            btnVerify.disabled = true;
+            
+            buttons.forEach((btn, idx) => {
+                btn.onclick = null; // Disable clicks
+                btn.classList.remove('hover:bg-gray-50');
+                if (idx === correctIndex) {
+                    btn.classList.add('correct');
+                } else if (idx === selectedOption && !isCorrect) {
+                    btn.classList.add('incorrect');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            qFeedback.classList.remove('hidden', 'bg-green-50', 'bg-red-50', 'border-green-400', 'border-red-400', 'text-green-800', 'text-red-800');
+            
+            if (isCorrect) {
+                qFeedback.classList.add('bg-green-50', 'border-green-400', 'text-green-800');
+                feedbackTitle.textContent = "¡Respuesta Correcta!";
+                feedbackText.innerHTML = `Acertaste. La respuesta oficial del cuadernillo es la opción correspondiente.`;
+            } else {
+                qFeedback.classList.add('bg-red-50', 'border-red-400', 'text-red-800');
+                feedbackTitle.textContent = "Respuesta Incorrecta";
+                const letras = ["A", "B", "C", "D"];
+                feedbackText.innerHTML = `La respuesta correcta oficial es la <strong>${letras[correctIndex]}</strong>. Sigue practicando.`;
+            }
+        }
+
+        function nextQuestion() {
+            if (currentIndex < currentQuestions.length - 1) {
+                currentIndex++;
+                renderQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        function jumpToQuestion(idx) {
+            currentIndex = parseInt(idx);
+            renderQuestion();
+        }
+
+        function updateStatsUI() {
+            document.getElementById('stat-correct').textContent = userStats.correct;
+            document.getElementById('stat-incorrect').textContent = userStats.incorrect;
+            let total = userStats.correct + userStats.incorrect;
+            let percent = total === 0 ? 0 : Math.round((userStats.correct / total) * 100);
+            document.getElementById('stat-percent').textContent = percent + '%';
+        }
+
+        function resetStats() {
+            if(confirm("¿Estás seguro de borrar todo tu progreso?")) {
+                localStorage.removeItem('saber11_stats');
+                localStorage.removeItem('saber11_answers');
+                userStats = { correct: 0, incorrect: 0 };
+                answersState = {};
+                updateStatsUI();
+            }
+        }
+    </script>
+</body>
+</html>
